@@ -23,6 +23,8 @@ from app.services import household_inventory_service as service
 from app.services.batch_idempotency_service import save_reviewed_batch_once
 from app.services.household_expiry_service import predict_expiry
 from app.services import pantry_csv_service
+from app.schemas.storage_tips import StorageTipsOut
+from app.services.storage_tips_service import get_storage_tips
 
 
 class DiscardReasonRequest(BaseModel):
@@ -76,6 +78,16 @@ def export_pantry_csv(
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="mealventory-pantry-v1.csv"'},
     )
+
+
+@router.get("/storage-tips", response_model=StorageTipsOut)
+async def get_item_storage_tips(
+    name: str = Query(min_length=1, max_length=200),
+    household_id: UUID = Depends(get_current_household),
+):
+    """Return source-backed storage guidance for a food in the selected household."""
+    del household_id  # The dependency verifies the signed-in user's membership.
+    return await get_storage_tips(name.strip())
 
 
 @router.post("/import/preview")
